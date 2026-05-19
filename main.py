@@ -50,6 +50,8 @@ class Game(object):
         self.init_context()
         self.init_programs()
         self.init_data()
+        self.triangle_color = [1.0, 0.0, 0.0, 1.0]
+        self.triangle_pos = [0.0, 0.0]
 
 
     def init_window(self):
@@ -106,6 +108,15 @@ class Game(object):
             GL.glClearColor(0.5, 0.2, 0.7, 1.0)
             # nettoyage de la fenêtre : fond et profondeur
             GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
+            vitesse = 0.003
+            if glfw.get_key(self.window, glfw.KEY_RIGHT) == glfw.PRESS:
+                self.triangle_pos[0] += vitesse
+            if glfw.get_key(self.window, glfw.KEY_LEFT) == glfw.PRESS:
+                self.triangle_pos[0] -= vitesse
+            if glfw.get_key(self.window, glfw.KEY_UP) == glfw.PRESS:
+                self.triangle_pos[1] += vitesse
+            if glfw.get_key(self.window, glfw.KEY_DOWN) == glfw.PRESS:
+                self.triangle_pos[1] -= vitesse
             GL.glUseProgram(self.program_simple)
             # Recupère l'identifiant du programme courant 
             prog = GL.glGetIntegerv(GL.GL_CURRENT_PROGRAM)
@@ -114,8 +125,12 @@ class Game(object):
             # Verifie que la variable existe 
             if loc == -1 :
                 print("Pas de variable uniforme : translation")
-            # Modifie la variable pour le programme courant
-            GL.glUniform4f(loc, np.cos(t)*0.5, 0, 0, 0)
+            # change la valeur de la position à chaque pression de flèche
+            GL.glUniform4f(loc, self.triangle_pos[0], self.triangle_pos[1], 0.0, 0.0)
+            # --- Envoi de la couleur uniforme ---
+            loc_color = GL.glGetUniformLocation(prog, "triangle_color")
+            if loc_color != -1:
+                GL.glUniform4f(loc_color, self.triangle_color[0], self.triangle_color[1], self.triangle_color[2], self.triangle_color[3])
             #on met ça avant l'affichage du triangle 
             GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
             # changement de buffer d'affichage pour éviter un effet de scintillement
@@ -127,6 +142,14 @@ class Game(object):
         # sortie du programme si appui sur la touche 'echap'
         if key == glfw.KEY_ESCAPE and action == glfw.PRESS:
             glfw.set_window_should_close(win, glfw.TRUE)
+            # chgt couleur
+        if action == glfw.PRESS:
+            if key == glfw.KEY_R:
+                self.triangle_color = [1.0, 0.0, 0.0, 1.0]  # Rouge
+            elif key == glfw.KEY_G:
+                self.triangle_color = [0.0, 1.0, 0.0, 1.0]  # Vert
+            elif key == glfw.KEY_B:
+                self.triangle_color = [0.0, 0.0, 1.0, 1.0]  # Bleu
 
 def main():
     g = Game()

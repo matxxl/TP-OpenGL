@@ -106,8 +106,17 @@ class Game(object):
             GL.glClearColor(0.5, 0.2, 0.7, 1.0)
             # nettoyage de la fenêtre : fond et profondeur
             GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
-            GL.glUseProgram(self.program_phong)
             GL.glUseProgram(self.program_simple)
+            # Recupère l'identifiant du programme courant 
+            prog = GL.glGetIntegerv(GL.GL_CURRENT_PROGRAM)
+            # Recupere l'identifiant de la variable translation dans le programme courant `
+            loc = GL.glGetUniformLocation(prog, "translation")
+            # Verifie que la variable existe 
+            if loc == -1 :
+                print("Pas de variable uniforme : translation")
+            # Modifie la variable pour le programme courant
+            GL.glUniform4f(loc, np.cos(t)*0.5, 0, 0, 0)
+            #on met ça avant l'affichage du triangle 
             GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
             # changement de buffer d'affichage pour éviter un effet de scintillement
             glfw.swap_buffers(self.window)

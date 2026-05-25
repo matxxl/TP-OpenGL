@@ -55,6 +55,7 @@ class Game(object):
         self.triangle_pos = [0.0, 0.0]
         self.angle_x = 0.0
         self.angle_y = 0.0
+        self.triangle_pos = [0.0, 0.0, -5.0]  #projection : x = 0, y = 0, z = -5
 
 
     def init_window(self):
@@ -132,12 +133,21 @@ class Game(object):
             if glfw.get_key(self.window, glfw.KEY_L) == glfw.PRESS:
                 self.angle_y -= vr
 
+            #touches pour la profondeur
+            if glfw.get_key(self.window, glfw.KEY_Y) == glfw.PRESS:
+                self.triangle_pos[2] += vitesse
+            if glfw.get_key(self.window, glfw.KEY_H) == glfw.PRESS:
+                self.triangle_pos[2] -= vitesse
+
             rot_x_33 = pyrr.matrix33.create_from_x_rotation(self.angle_x)
             rot_y_33 = pyrr.matrix33.create_from_y_rotation(self.angle_y)
             # on multiplie les 2 rotations
             rotation_totale_33 = pyrr.matrix33.multiply(rot_x_33, rot_y_33)
             # on covertit la matrice de rotation en 4x4 homogène pour le shader vertex
             mat_rotation_44 = pyrr.matrix44.create_from_matrix33(rotation_totale_33)
+
+            #matrice de projection : FOV de 50 deg, ratio de 1, distance entre 0.55 et 10
+            mat_projection_44 = pyrr.matrix44.create_perspective_projection_matrix(50.0, 1.0, 0.5, 10.0)
 
             GL.glUseProgram(self.program_simple)
             # Recupère l'identifiant du programme courant 
@@ -148,7 +158,7 @@ class Game(object):
             if loc == -1 :
                 print("Pas de variable uniforme : translation")
             # change la valeur de la position à chaque pression de flèche
-            GL.glUniform4f(loc, self.triangle_pos[0], self.triangle_pos[1], 0.0, 0.0)
+            GL.glUniform4f(loc, self.triangle_pos[0], self.triangle_pos[1], self.triangle_pos[2], 0.0)
             # --- Envoi de la couleur uniforme ---
             loc_color = GL.glGetUniformLocation(prog, "triangle_color")
             if loc_color != -1:
@@ -159,6 +169,10 @@ class Game(object):
             if loc_rot != -1:
                 GL.glUniformMatrix4fv(loc_rot, 1, GL.GL_FALSE, mat_rotation_44)
 
+            loc_proj = GL.glGetUniformLocation(prog, "projection")
+            if loc_proj != -1:
+                GL.glUniformMatrix4fv(loc_proj, 1, GL.GL_FALSE, mat_projection_44)
+                
             #on met ça avant l'affichage du triangle 
             GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
             # changement de buffer d'affichage pour éviter un effet de scintillement

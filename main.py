@@ -4,6 +4,7 @@ import OpenGL.GL as GL
 import glfw
 import numpy as np
 import os
+import pyrr
 
 def compile_shader(shader_content, shader_type):
     # compilation d'un shader donne selon son type ´
@@ -52,6 +53,8 @@ class Game(object):
         self.init_data()
         self.triangle_color = [1.0, 0.0, 0.0, 1.0]
         self.triangle_pos = [0.0, 0.0]
+        self.angle_x = 0.0
+        self.angle_y = 0.0
 
 
     def init_window(self):
@@ -117,6 +120,25 @@ class Game(object):
                 self.triangle_pos[1] += vitesse
             if glfw.get_key(self.window, glfw.KEY_DOWN) == glfw.PRESS:
                 self.triangle_pos[1] -= vitesse
+
+            vr = 0.02 #vitesse de rotation
+            #touches pour la rotation du triangle (i,j,k,l)
+            if glfw.get_key(self.window, glfw.KEY_I) == glfw.PRESS:
+                self.angle_x += vr
+            if glfw.get_key(self.window, glfw.KEY_K) == glfw.PRESS:
+                self.angle_x -= vr
+            if glfw.get_key(self.window, glfw.KEY_J) == glfw.PRESS:
+                self.angle_y += vr
+            if glfw.get_key(self.window, glfw.KEY_L) == glfw.PRESS:
+                self.angle_y -= vr
+
+            rot_x_33 = pyrr.matrix33.create_from_x_rotation(self.angle_x)
+            rot_y_33 = pyrr.matrix33.create_from_y_rotation(self.angle_y)
+            # on multiplie les 2 rotations
+            rotation_totale_33 = pyrr.matrix33.multiply(rot_x_33, rot_y_33)
+            # on covertit la matrice de rotation en 4x4 homogène pour le shader vertex
+            mat_rotation_44 = pyrr.matrix44.create_from_matrix33(rotation_totale_33)
+
             GL.glUseProgram(self.program_simple)
             # Recupère l'identifiant du programme courant 
             prog = GL.glGetIntegerv(GL.GL_CURRENT_PROGRAM)
@@ -131,6 +153,12 @@ class Game(object):
             loc_color = GL.glGetUniformLocation(prog, "triangle_color")
             if loc_color != -1:
                 GL.glUniform4f(loc_color, self.triangle_color[0], self.triangle_color[1], self.triangle_color[2], self.triangle_color[3])
+
+            #envoi de la matrice de rotation aux shaders
+            loc_rot = GL.glGetUniformLocation(prog, "rotation")
+            if loc_rot != -1:
+                GL.glUniformMatrix4fv(loc_rot, 1, GL.GL_FALSE, mat_rotation_44)
+
             #on met ça avant l'affichage du triangle 
             GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
             # changement de buffer d'affichage pour éviter un effet de scintillement

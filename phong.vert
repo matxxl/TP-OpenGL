@@ -3,6 +3,7 @@
 layout (location = 0) in vec3 position;
 layout (location = 1) in vec3 normale;
 layout (location = 2) in vec3 couleur;
+layout (location = 3) in vec2 texCoord;
 
 uniform vec4 translation;
 uniform mat4 rotation;
@@ -12,12 +13,15 @@ out vec3 coordonnee_3d;
 out vec3 coordonnee_3d_locale;
 out vec3 vnormale;
 out vec3 vColor;
+out vec2 vtex; //ajout d'une variable pour transmettre les UV
 
 //Un Vertex Shader minimaliste
 void main (void)
 {
   //On transmet la couleur reçue au fragment shader
   vColor = couleur;
+
+  vtex = texCoord; //ajout de la texture
 
   //Les coordonnees 3D du sommet
   coordonnee_3d = position;

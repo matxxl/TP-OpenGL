@@ -8,6 +8,9 @@ in vec3 vColor; // on récupère cette variable du phong vert
 in vec3 coordonnee_3d;
 in vec3 coordonnee_3d_locale;
 in vec3 vnormale;
+in vec2 vtex;
+
+uniform sampler2D tex;
 
 vec3 light = vec3(0.5,0.5,5.0);
 
@@ -26,6 +29,8 @@ void main (void)
   vec4 white = vec4(1.0,1.0,1.0,0.0);
   vec4 color_final = vec4(vColor, 1.0);
 
-  color = (ambiant+diffuse)*color_final+specular*white;
+  vec4 color_texture = texture(tex, vtex);
+
+  color = ((ambiant+diffuse)*color_final+specular*white) * color_texture;
 
 }

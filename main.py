@@ -6,6 +6,7 @@ import numpy as np
 import os
 import pyrr
 from ctypes import *
+from PIL import Image
 
 def compile_shader(shader_content, shader_type):
     # compilation d'un shader donne selon son type ´
@@ -44,6 +45,21 @@ def create_program_from_file(vs_file, fs_file):
         else print (f'{25*"-"}\nError reading file:\n{fs_file}\n{25*"-"}')
     return create_program (vs_content, fs_content)
 
+def load_texture(filename):
+    if not os.path.exists(filename):
+        print(f'{25*"-"}\nError reading file:\n{filename}\n{25*"-"}')
+    im = Image.open(filename).transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert('RGBA')
+    texture_id = GL.glGenTextures(1)
+    # selection de la texture courante ´ a partir de son identifiant `
+    GL.glBindTexture(GL.GL_TEXTURE_2D, texture_id)
+    # parametrisation de la texture ´
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_WRAP_S, GL.GL_REPEAT)
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_WRAP_T, GL.GL_REPEAT)
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR)
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR)
+    GL.glTexImage2D(GL.GL_TEXTURE_2D, 0, GL.GL_RGBA, im.width, im.height, 0, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, im.tobytes())
+    return texture_id
+
 class Game(object):
     """ fenêtre GLFW avec openGL """
 
@@ -52,6 +68,7 @@ class Game(object):
         self.init_context()
         self.init_programs()
         self.init_data()
+        self.my_texture = load_texture("Image.webp")
         self.triangle_color = [1.0, 0.0, 0.0, 1.0]
         self.triangle_pos = [0.0, 0.0]
         self.angle_x = 0.0
@@ -85,11 +102,12 @@ class Game(object):
         self.program_phong = create_program_from_file("phong.vert", "phong.frag")
         
     def init_data(self):
+        # [ X,   Y,   Z,     NX,      NY,      NZ,     R,   G,   B,    U,   V  ]
         sommets = np.array((
-        (0, 0, 0), (0, 0, 1), (0, 0, 0),
-        (1, 0, 0), (-0.5774, -0.5774, -0.5774), (1, 0, 0),
-        (0, 1, 0), (-0.5774, -0.5774, -0.5774), (0, 1, 0),
-        (0, 0, 1), (-0.5, -0.5, 0.707), (1, 1, 0)), np.float32)
+        (0, 0, 0,0, 0, 1, 0, 0, 0, 0, 0),
+        (1, 0, 0, -0.5774, -0.5774, -0.5774, 1, 0, 0, 1, 0),
+        (0, 1, 0, -0.5774, -0.5774, -0.5774, 0, 1, 0, 0, 1),
+        (0, 0, 1, -0.5, -0.5, 0.707, 1, 1, 0, 1, 1)), np.float32)
         index=np.array(((0, 1, 2), (0, 1, 3)), np.uint32)     # tableau d'indices permettant de ne pas dupliquer les sommets (0, 0, 0) et (1, 0, 0)
         # attribution d'une liste d'etat (1 indique la création d'une seule liste)
         vao = GL.glGenVertexArrays(1)
@@ -108,11 +126,15 @@ class Game(object):
         # Indique comment le buffer courant (dernier vbo "binde") ´
         # est utilise pour les positions des sommets ´
         sizefloat = sizeof(c_float())
-        GL.glVertexAttribPointer(0, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, None)  #pointeur de données pour la location 0
+        stride = 11 * sizefloat
+        GL.glVertexAttribPointer(0, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, None)  #pointeur de données pour la location 0
         GL.glEnableVertexAttribArray(1)
-        GL.glVertexAttribPointer(1, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, c_void_p(3*sizefloat))  #pointeur de données pour la location 1
+        GL.glVertexAttribPointer(1, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, c_void_p(3 * sizefloat))  #pointeur de données pour la location 1
         GL.glEnableVertexAttribArray(2)
-        GL.glVertexAttribPointer(2, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, c_void_p(6 * sizefloat))
+        GL.glVertexAttribPointer(2, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, c_void_p(6 * sizefloat))
+        GL.glEnableVertexAttribArray(3) #pour les dimensions du shader
+        GL.glVertexAttribPointer(3, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, c_void_p(9 * sizefloat))
+
 
         # attribution d’un autre buffer de donnees
         vboi = GL.glGenBuffers(1)
@@ -190,7 +212,10 @@ class Game(object):
             loc_proj = GL.glGetUniformLocation(prog, "projection")
             if loc_proj != -1:
                 GL.glUniformMatrix4fv(loc_proj, 1, GL.GL_FALSE, mat_projection_44)
-                
+            
+            #ajout d'une texture au triangle
+            GL.glBindTexture(GL.GL_TEXTURE_2D, self.my_texture)
+
             #on met ça avant l'affichage du triangle 
             GL.glDrawElements(GL.GL_TRIANGLES, 2*3, GL.GL_UNSIGNED_INT, None)   #on a changé glDrawArrays() par ça pour l'affichage de 2 triangles
             # changement de buffer d'affichage pour éviter un effet de scintillement

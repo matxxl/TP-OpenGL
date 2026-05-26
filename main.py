@@ -84,7 +84,8 @@ class Game(object):
         self.program_phong = create_program_from_file("phong.vert", "phong.frag")
         
     def init_data(self):
-        sommets = np.array(((0, 0, 0), (1, 0, 0), (0, 1, 0)), np.float32)
+        sommets = np.array(((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)), np.float32)
+        index=np.array(((0, 1, 2), (0, 1, 3)), np.uint32)     # tableau d'indices permettant de ne pas dupliquer les sommets (0, 0, 0) et (1, 0, 0)
         # attribution d'une liste d'etat (1 indique la cr ´ eation d'une seule liste) ´
         vao = GL.glGenVertexArrays(1)
         # affectation de la liste d'etat courante ´
@@ -102,6 +103,13 @@ class Game(object):
         # Indique comment le buffer courant (dernier vbo "binde") ´
         # est utilise pour les positions des sommets ´
         GL.glVertexAttribPointer(0, 3, GL.GL_FLOAT, GL.GL_FALSE, 0, None)
+
+        # attribution d’un autre buffer de donnees
+        vboi = GL.glGenBuffers(1)
+        # affectation du buffer courant (buffer d’indice)
+        GL.glBindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER,vboi)
+        # copie des indices sur la carte graphique
+        GL.glBufferData(GL.GL_ELEMENT_ARRAY_BUFFER,index,GL.GL_STATIC_DRAW)
 
     def run(self):
         # boucle d'affichage
@@ -174,7 +182,7 @@ class Game(object):
                 GL.glUniformMatrix4fv(loc_proj, 1, GL.GL_FALSE, mat_projection_44)
                 
             #on met ça avant l'affichage du triangle 
-            GL.glDrawArrays(GL.GL_TRIANGLES, 0, 3)
+            GL.glDrawElements(GL.GL_TRIANGLES, 2*3, GL.GL_UNSIGNED_INT, None)   #on a changé glDrawArrays() par ça pour l'affichage de 2 triangles
             # changement de buffer d'affichage pour éviter un effet de scintillement
             glfw.swap_buffers(self.window)
             # gestion des évènements

@@ -5,6 +5,7 @@ import glfw
 import numpy as np
 import os
 import pyrr
+from ctypes import *
 
 def compile_shader(shader_content, shader_type):
     # compilation d'un shader donne selon son type ´
@@ -84,9 +85,13 @@ class Game(object):
         self.program_phong = create_program_from_file("phong.vert", "phong.frag")
         
     def init_data(self):
-        sommets = np.array(((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)), np.float32)
+        sommets = np.array((
+        (0, 0, 0), (0, 0, 1), (0, 0, 0),
+        (1, 0, 0), (-0.5774, -0.5774, -0.5774), (1, 0, 0),
+        (0, 1, 0), (-0.5774, -0.5774, -0.5774), (0, 1, 0),
+        (0, 0, 1), (-0.5, -0.5, 0.707), (1, 1, 0)), np.float32)
         index=np.array(((0, 1, 2), (0, 1, 3)), np.uint32)     # tableau d'indices permettant de ne pas dupliquer les sommets (0, 0, 0) et (1, 0, 0)
-        # attribution d'une liste d'etat (1 indique la cr ´ eation d'une seule liste) ´
+        # attribution d'une liste d'etat (1 indique la création d'une seule liste)
         vao = GL.glGenVertexArrays(1)
         # affectation de la liste d'etat courante ´
         GL.glBindVertexArray(vao)
@@ -102,7 +107,12 @@ class Game(object):
         GL.glEnableVertexAttribArray(0)
         # Indique comment le buffer courant (dernier vbo "binde") ´
         # est utilise pour les positions des sommets ´
-        GL.glVertexAttribPointer(0, 3, GL.GL_FLOAT, GL.GL_FALSE, 0, None)
+        sizefloat = sizeof(c_float())
+        GL.glVertexAttribPointer(0, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, None)  #pointeur de données pour la location 0
+        GL.glEnableVertexAttribArray(1)
+        GL.glVertexAttribPointer(1, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, c_void_p(3*sizefloat))  #pointeur de données pour la location 1
+        GL.glEnableVertexAttribArray(2)
+        GL.glVertexAttribPointer(2, 3, GL.GL_FLOAT, GL.GL_FALSE, 3 * 3 * sizefloat, c_void_p(6 * sizefloat))
 
         # attribution d’un autre buffer de donnees
         vboi = GL.glGenBuffers(1)
@@ -157,7 +167,7 @@ class Game(object):
             #matrice de projection : FOV de 50 deg, ratio de 1, distance entre 0.55 et 10
             mat_projection_44 = pyrr.matrix44.create_perspective_projection_matrix(50.0, 1.0, 0.5, 10.0)
 
-            GL.glUseProgram(self.program_simple)
+            GL.glUseProgram(self.program_phong)
             # Recupère l'identifiant du programme courant 
             prog = GL.glGetIntegerv(GL.GL_CURRENT_PROGRAM)
             # Recupere l'identifiant de la variable translation dans le programme courant `
